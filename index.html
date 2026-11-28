@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe — vs AI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+body{min-height:100vh;background:#111827;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f9fafb;padding:20px}
+h1{font-size:1.7rem;margin-bottom:8px}
+.modes{display:flex;gap:8px;margin-bottom:18px}
+.modes button{padding:8px 16px;border-radius:9px;border:1px solid #374151;background:#1f2937;color:#9ca3af;cursor:pointer;font-size:.85rem}
+.modes button.on{background:#6366f1;border-color:#6366f1;color:#fff}
+.status{font-size:1.1rem;font-weight:700;margin-bottom:16px;min-height:1.5em;color:#a5b4fc}
+.board{display:grid;grid-template-columns:repeat(3,110px);gap:10px}
+.cell{width:110px;height:110px;background:#1f2937;border-radius:16px;border:none;font-size:3rem;font-weight:800;color:#f9fafb;cursor:pointer;transition:background .15s,transform .1s;display:flex;align-items:center;justify-content:center}
+.cell:hover:not(:disabled){background:#374151;transform:scale(1.04)}
+.cell:disabled{cursor:default}
+.cell.x{color:#38bdf8}.cell.o{color:#f472b6}
+.cell.win{background:#14532d;animation:pulse .5s}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.scores{display:flex;gap:26px;margin-top:20px;font-weight:600}
+.scores span{color:#a5b4fc}
+.reset{margin-top:18px;padding:11px 26px;border:none;border-radius:12px;background:#6366f1;color:#fff;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>⭕ Tic Tac Toe ❌</h1>
+<div class="modes">
+<button class="on" onclick="setMode('ai',this)">vs Computer</button>
+<button onclick="setMode('2p',this)">2 Players</button>
+</div>
+<div class="status" id="status">Your turn (X)</div>
+<div class="board" id="board"></div>
+<div class="scores"><div>X wins: <span id="sx">0</span></div><div>Draws: <span id="sd">0</span></div><div>O wins: <span id="so">0</span></div></div>
+<button class="reset" onclick="init()">Restart</button>
+<script>
+let board,turn,over,mode='ai',score={x:0,o:0,d:0};
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function init(){
+board=Array(9).fill('');turn='X';over=false;
+document.getElementById('status').textContent=mode==='ai'?'Your turn (X)':'X plays';
+const b=document.getElementById('board');b.innerHTML='';
+for(let i=0;i<9;i++){
+const c=document.createElement('button');c.className='cell';c.onclick=()=>play(i,c);b.appendChild(c);
+}
+}
+function setMode(m,btn){mode=m;document.querySelectorAll('.modes button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');init()}
+function winner(bd){
+for(const l of LINES)if(bd[l[0]]&&bd[l[0]]===bd[l[1]]&&bd[l[1]]===bd[l[2]])return{w:bd[l[0]],line:l};
+return bd.every(x=>x)?{w:'d'}:null;
+}
+function minimax(bd,isMax,depth){
+const r=winner(bd);
+if(r){if(r.w==='O')return 10-depth;if(r.w==='X')return depth-10;return 0}
+let best=isMax?-99:99;
+for(let i=0;i<9;i++)if(!bd[i]){
+bd[i]=isMax?'O':'X';
+best=isMax?Math.max(best,minimax(bd,false,depth+1)):Math.min(best,minimax(bd,true,depth+1));
+bd[i]='';
+}
+return best;
+}
+function aiMove(){
+let best=-99,move=-1;
+for(let i=0;i<9;i++)if(!board[i]){
+board[i]='O';const s=minimax(board,false,0);board[i]='';
+if(s>best){best=s;move=i}
+}
+if(move>=0)play(move,document.getElementById('board').children[move]);
+}
+function play(i,cell){
+if(over||board[i])return;
+board[i]=turn;cell.textContent=turn;cell.classList.add(turn.toLowerCase());cell.disabled=true;
+const r=winner(board);
+if(r){
+over=true;
+if(r.w==='d'){score.d++;document.getElementById('sd').textContent=score.d;document.getElementById('status').textContent="It's a draw!"}
+else{
+score[r.w.toLowerCase()]++;document.getElementById('s'+r.w.toLowerCase()).textContent=score[r.w.toLowerCase()];
+r.line.forEach(n=>document.getElementById('board').children[n].classList.add('win'));
+document.getElementById('status').textContent=mode==='ai'?(r.w==='X'?'You win! 🎉':'Computer wins 🤖'):r.w+' wins! 🎉';
+}
+document.querySelectorAll('.cell').forEach(c=>c.disabled=true);
+return;
+}
+turn=turn==='X'?'O':'X';
+document.getElementById('status').textContent=mode==='ai'?(turn==='X'?'Your turn (X)':'Computer thinking…'):turn+' plays';
+if(mode==='ai'&&turn==='O')setTimeout(aiMove,450);
+}
+init();
+</script>
+</body>
+</html>
